@@ -429,7 +429,7 @@ async function request<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promi
   if (resposta.status === 401 && caminho !== '/auth/login') {
     removerToken()
     if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
-      window.location.assign('/login')
+      window.dispatchEvent(new CustomEvent('mrsupport:unauthorized'))
     }
   }
 

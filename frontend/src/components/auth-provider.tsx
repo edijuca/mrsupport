@@ -31,6 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void recarregar()
   }, [recarregar])
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUsuario(null)
+    }
+    window.addEventListener('mrsupport:unauthorized', handleUnauthorized)
+    return () => window.removeEventListener('mrsupport:unauthorized', handleUnauthorized)
+  }, [])
+
   const entrar = useCallback(async (login: string, senha: string) => {
     const resposta = await api.login({ login, senha })
     setToken(resposta.access_token)
