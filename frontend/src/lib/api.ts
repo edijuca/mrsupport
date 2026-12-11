@@ -7,7 +7,7 @@ export type StatusComputador = 'online' | 'offline' | 'atencao' | 'critico'
 export type Severidade = 'info' | 'atencao' | 'critico'
 export type StatusAlerta = 'aberto' | 'em_analise' | 'resolvido' | 'ignorado'
 export type NivelEvento = 'critical' | 'error' | 'warning' | 'info'
-export type Metrica = 'cpu' | 'ram' | 'alertas' | 'computadores'
+export type Metrica = 'cpu' | 'ram' | 'disco' | 'alertas' | 'computadores'
 
 export type Registro = Record<string, unknown>
 export type Parametros = Record<string, string | number | boolean | null | undefined>

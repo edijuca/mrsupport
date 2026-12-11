@@ -81,7 +81,7 @@ def resumo(
 @router.get("/series")
 def series(
     horas: int = Query(default=24, ge=1, le=24 * 30),
-    metrica: str = Query(default="cpu", pattern="^(cpu|ram|alertas|computadores)$"),
+    metrica: str = Query(default="cpu", pattern="^(cpu|ram|disco|alertas|computadores)$"),
     db: Session = Depends(get_db),
     _: object = Depends(admin_ou_tecnico),
 ) -> dict:
@@ -97,15 +97,23 @@ def series(
 
     buckets: dict[datetime, list[float]] = {}
 
-    if metrica in ("cpu", "ram"):
-        coluna = Coleta.cpu_percent if metrica == "cpu" else Coleta.memoria_percent
+    if metrica in ("cpu", "ram", "disco"):
+        if metrica == "cpu":
+            coluna = Coleta.cpu_percent
+        elif metrica == "ram":
+            coluna = Coleta.memoria_percent
+        else:
+            coluna = Coleta.disco_livre_percent
         linhas = (
             db.query(Coleta.coletado_em, coluna)
             .filter(Coleta.coletado_em >= desde, coluna.isnot(None))
             .all()
         )
         for ts, valor in linhas:
-            buckets.setdefault(inicio_bucket(ts), []).append(float(valor))
+            v = float(valor)
+            if metrica == "disco":
+                v = 100.0 - v  # converter livre em uso
+            buckets.setdefault(inicio_bucket(ts), []).append(v)
         unidade = "%"
     elif metrica == "alertas":
         trunc = "hour" if passo == timedelta(hours=1) else "day"
