@@ -428,7 +428,8 @@ async function request<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promi
 
   if (resposta.status === 401 && caminho !== '/auth/login') {
     removerToken()
-    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    if (typeof window !== 'undefined') {
+      // Dispara evento para AuthProvider limpar estado e RotaProtegida redirecionar
       window.dispatchEvent(new CustomEvent('mrsupport:unauthorized'))
     }
   }

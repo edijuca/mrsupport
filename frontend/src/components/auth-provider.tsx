@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, removerToken, setToken, type Usuario } from '@/lib/api'
 
 interface AuthContextValue {
@@ -11,11 +11,17 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+const TEMPO_VERIFICACAO_TOKEN = 5 * 60 * 1000 // 5 minutos
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [carregando, setCarregando] = useState(true)
+  const intervaloRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const recarregandoRef = useRef(false)
 
   const recarregar = useCallback(async () => {
+    if (recarregandoRef.current) return
+    recarregandoRef.current = true
     setCarregando(true)
     try {
       setUsuario(await api.me())
@@ -24,20 +30,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUsuario(null)
     } finally {
       setCarregando(false)
+      recarregandoRef.current = false
     }
   }, [])
 
+  // Verificação periódica do token (evita sessão expirada sem o usuário perceber)
   useEffect(() => {
     void recarregar()
+    intervaloRef.current = setInterval(() => {
+      void recarregar()
+    }, TEMPO_VERIFICACAO_TOKEN)
+    return () => {
+      if (intervaloRef.current) clearInterval(intervaloRef.current)
+    }
   }, [recarregar])
 
+  // Listener para 401 de outras chamadas de API
   useEffect(() => {
     const handleUnauthorized = () => {
-      setUsuario(null)
+      if (usuario) { // Só limpa se estiver logado
+        removerToken()
+        setUsuario(null)
+      }
     }
     window.addEventListener('mrsupport:unauthorized', handleUnauthorized)
     return () => window.removeEventListener('mrsupport:unauthorized', handleUnauthorized)
-  }, [])
+  }, [usuario])
 
   const entrar = useCallback(async (login: string, senha: string) => {
     const resposta = await api.login({ login, senha })
