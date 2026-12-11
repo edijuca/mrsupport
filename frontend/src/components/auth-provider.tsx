@@ -24,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [carregando, setCarregando] = useState(true)
   const intervaloRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const recarregandoRef = useRef(false)
+  const handlingUnauthorizedRef = useRef(false)
 
   const recarregar = useCallback(async () => {
     if (recarregandoRef.current) {
@@ -63,6 +64,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Listener para 401 de outras chamadas de API
   useEffect(() => {
     const handleUnauthorized = () => {
+      // Debounce: ignora se já está processando um unauthorized
+      if (handlingUnauthorizedRef.current) {
+        log('handleUnauthorized: já processando, ignorando')
+        return
+      }
+      handlingUnauthorizedRef.current = true
       log('handleUnauthorized: evento recebido')
       if (usuario) { // Só limpa se estiver logado
         log('handleUnauthorized: limpando usuário')
@@ -71,6 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         log('handleUnauthorized: já sem usuário')
       }
+      // Permite novo processamento após um breve delay
+      setTimeout(() => { handlingUnauthorizedRef.current = false }, 1000)
     }
     window.addEventListener('mrsupport:unauthorized', handleUnauthorized)
     return () => window.removeEventListener('mrsupport:unauthorized', handleUnauthorized)
