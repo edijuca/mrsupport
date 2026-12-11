@@ -1,0 +1,16 @@
+{
+  "versao": "1.1",
+  "data": "2026-11-30",
+  "arquivos": {
+    "agente.py": "sha256:f74c272df1041907a04b8734282525886ff6527c45023505671bdcb52a293048",
+    "falhas_windows.py": "sha256:5ffecd629196ab1555add96d4b476e5b9ceda3aaccb2235d5fdfbeaf0052b99f",
+    "limpeza_temp.py": "sha256:f132b4a77d05a3123031ac5de2d4fcedcb9a18580a60ad952bbafedd3c77a04d",
+    "testar_limpeza.py": "sha256:0ee9b8a57ff7215d696511405c97346c52b7ade0afe1ea91c355c3ca44fbe33e"
+  },
+  "changelog": [
+    "v1.1: Adicionado módulo falhas_windows.py (Event Viewer, BSOD, Minidumps, Confiabilidade, Memória)",
+    "v1.1: Nova seção 'Falhas do Windows' no painel web (/host/<id>)",
+    "v1.1: Corrigido bug no f-string PowerShell (coletar_eventos_criticos)",
+    "v1.0: Versão inicial - inventário + limpeza de temporários"
+  ]
+}

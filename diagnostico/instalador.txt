@@ -1,0 +1,8 @@
+MrSup@2026Secure!
+
+; Execução silenciosa
+MrSupportAgent.exe /silent /token:"msi_i1w-GDapnabSbHSaAThUmIdz9FxO_sq3eWDip5HfxNw"
+
+; Verificar se agente foi registrado
+Get-Content "C:\ProgramData\MrSupport\agent-config.json" | ConvertFrom-Json
+

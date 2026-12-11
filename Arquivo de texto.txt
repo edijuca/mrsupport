@@ -1,0 +1,7 @@
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+& 'C:\Program Files\MrSupport\Agent\MrSupport-Agent.ps1' -Modo Ingest -ServerUrl 'http://192.168.88.254:9000'
+Se preferir em um comando só:
+powershell -ExecutionPolicy Bypass -NoProfile -Command "& 'C:\Program Files\MrSupport\Agent\MrSupport-Agent.ps1' -Modo Ingest -ServerUrl 'http://192.168.88.254:9000'"
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+& 'C:\Program Files\MrSupport\Agent\MrSupport-Agent.ps1' -Modo Ingest -ServerUrl 'http://192.168.88.254:8081'

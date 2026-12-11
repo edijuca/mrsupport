@@ -1,0 +1,18 @@
+# 1. baixa o agente corrigido e substitui (tarefa agendada usa este)
+Invoke-WebRequest 'http://192.168.88.254:8000/MrSupport-Agent.ps1' -OutFile "$env:TEMP\MrSupport-Agent.ps1"
+Copy-Item "$env:TEMP\MrSupport-Agent.ps1" 'C:\ProgramData\MrSupport\MrSupport-Agent.ps1' -Force
+Copy-Item "$env:TEMP\MrSupport-Agent.ps1" 'C:\Program Files\MrSupport\Agent\MrSupport-Agent.ps1' -Force
+
+# 2. roda um ingest imediato contra o servidor real
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+& 'C:\ProgramData\MrSupport\MrSupport-Agent.ps1' -Modo Ingest -ConfigPath 'C:\ProgramData\MrSupport\config.json'
+
+# 3. confirma no log (deve aparecer "Coleta enviada: coleta_id=..." em vez de "Falha no ingest")
+Get-Content 'C:\ProgramData\MrSupport\logs\agent.log' -Tail 3
+
+
+ Get-Content 'C:\ProgramData\MrSupport\logs\agent.log' -Tail 3
+2026-12-04T07:34:45.5126417-03:00 [WARN] Falha na requisicao http://192.168.88.253:8081/api/v1/agent/ingest: status=400, tentativa=1/3, motivo=requisicao.
+2026-12-04T07:34:45.9093424-03:00 [ERROR] Falha no ingest: requisicao (HTTP 400).
+2026-12-04T07:36:47.0949376-03:00 [INFO] Coleta enviada: coleta_id=24, alertas_criados=1, eventos_novos=16.
+PS C:\WINDOWS\system32>
