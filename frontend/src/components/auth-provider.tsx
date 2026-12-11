@@ -13,6 +13,12 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 const TEMPO_VERIFICACAO_TOKEN = 5 * 60 * 1000 // 5 minutos
 
+function log(...args: unknown[]) {
+  if (typeof window !== 'undefined') {
+    console.log('[AuthProvider]', new Date().toISOString(), ...args)
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null)
   const [carregando, setCarregando] = useState(true)
@@ -20,12 +26,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const recarregandoRef = useRef(false)
 
   const recarregar = useCallback(async () => {
-    if (recarregandoRef.current) return
+    if (recarregandoRef.current) {
+      log('recarregar: já em andamento, ignorando')
+      return
+    }
     recarregandoRef.current = true
     setCarregando(true)
+    log('recarregar: iniciando')
     try {
-      setUsuario(await api.me())
-    } catch {
+      const user = await api.me()
+      log('recarregar: sucesso', user)
+      setUsuario(user)
+    } catch (err) {
+      log('recarregar: falhou', err)
       removerToken()
       setUsuario(null)
     } finally {
@@ -36,8 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Verificação periódica do token (evita sessão expirada sem o usuário perceber)
   useEffect(() => {
+    log('useEffect: inicializando, recarregar inicial')
     void recarregar()
     intervaloRef.current = setInterval(() => {
+      log('useEffect: verificação periódica')
       void recarregar()
     }, TEMPO_VERIFICACAO_TOKEN)
     return () => {
@@ -48,9 +63,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Listener para 401 de outras chamadas de API
   useEffect(() => {
     const handleUnauthorized = () => {
+      log('handleUnauthorized: evento recebido')
       if (usuario) { // Só limpa se estiver logado
+        log('handleUnauthorized: limpando usuário')
         removerToken()
         setUsuario(null)
+      } else {
+        log('handleUnauthorized: já sem usuário')
       }
     }
     window.addEventListener('mrsupport:unauthorized', handleUnauthorized)
@@ -58,18 +77,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [usuario])
 
   const entrar = useCallback(async (login: string, senha: string) => {
+    log('entrar: tentando login', login)
     const resposta = await api.login({ login, senha })
+    log('entrar: sucesso', resposta.usuario)
     setToken(resposta.access_token)
     setUsuario(resposta.usuario)
   }, [])
 
   const sair = useCallback(async () => {
+    log('sair: iniciando')
     try {
       await api.logout()
     } finally {
       removerToken()
       setUsuario(null)
     }
+    log('sair: concluído')
   }, [])
 
   return (

@@ -398,6 +398,12 @@ interface OpcoesRequisicao {
   headers?: HeadersInit
 }
 
+function log(...args: unknown[]) {
+  if (typeof window !== 'undefined') {
+    console.log('[api]', new Date().toISOString(), ...args)
+  }
+}
+
 async function request<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promise<T> {
   const metodo = (opcoes.method ?? 'GET').toUpperCase()
   const headers = new Headers(opcoes.headers)
@@ -419,14 +425,20 @@ async function request<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promi
     init.body = typeof opcoes.body === 'string' ? opcoes.body : JSON.stringify(opcoes.body)
   }
 
+  log('request:', metodo, caminho)
+
   let resposta: Response
   try {
     resposta = await fetch(`${BASE_URL}${caminho}`, init)
   } catch (erro) {
+    log('request: erro de rede', erro)
     throw new TypeError(mensagemErro(erro))
   }
 
+  log('response:', resposta.status, caminho)
+
   if (resposta.status === 401 && caminho !== '/auth/login') {
+    log('response: 401 não autorizado, disparando evento')
     removerToken()
     if (typeof window !== 'undefined') {
       // Dispara evento para AuthProvider limpar estado e RotaProtegida redirecionar
