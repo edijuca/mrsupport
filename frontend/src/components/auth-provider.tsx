@@ -1,0 +1,60 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { api, removerToken, setToken, type Usuario } from '@/lib/api'
+
+interface AuthContextValue {
+  usuario: Usuario | null
+  carregando: boolean
+  entrar: (login: string, senha: string) => Promise<void>
+  sair: () => Promise<void>
+  recarregar: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null)
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [usuario, setUsuario] = useState<Usuario | null>(null)
+  const [carregando, setCarregando] = useState(true)
+
+  const recarregar = useCallback(async () => {
+    setCarregando(true)
+    try {
+      setUsuario(await api.me())
+    } catch {
+      removerToken()
+      setUsuario(null)
+    } finally {
+      setCarregando(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void recarregar()
+  }, [recarregar])
+
+  const entrar = useCallback(async (login: string, senha: string) => {
+    const resposta = await api.login({ login, senha })
+    setToken(resposta.access_token)
+    setUsuario(resposta.usuario)
+  }, [])
+
+  const sair = useCallback(async () => {
+    try {
+      await api.logout()
+    } finally {
+      removerToken()
+      setUsuario(null)
+    }
+  }, [])
+
+  return (
+    <AuthContext.Provider value={{ usuario, carregando, entrar, sair, recarregar }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const contexto = useContext(AuthContext)
+  if (!contexto) throw new Error('useAuth deve ser usado dentro de AuthProvider')
+  return contexto
+}
