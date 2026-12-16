@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { api, removerToken, setToken, type Usuario } from '@/lib/api'
+import { api, removerToken, setToken, verificarSessao, type Usuario } from '@/lib/api'
 
 interface AuthContextValue {
   usuario: Usuario | null
@@ -70,16 +70,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       handlingUnauthorizedRef.current = true
-      log('handleUnauthorized: evento recebido')
-      if (usuario) { // Só limpa se estiver logado
-        log('handleUnauthorized: limpando usuário')
-        removerToken()
-        setUsuario(null)
-      } else {
-        log('handleUnauthorized: já sem usuário')
-      }
-      // Permite novo processamento após um breve delay
-      setTimeout(() => { handlingUnauthorizedRef.current = false }, 1000)
+      log('handleUnauthorized: verificando sessão via /auth/me')
+      // Verifica se a sessão ainda é válida antes de deslogar. Um 401
+      // transitório em uma requisição específica não deve encerrar a sessão.
+      verificarSessao()
+        .then((resultado) => {
+          if (resultado === undefined) return
+          if (resultado) {
+            log('handleUnauthorized: sessão válida, mantendo usuário')
+            setUsuario(resultado)
+          } else {
+            log('handleUnauthorized: sessão inválida, limpando')
+            removerToken()
+            setUsuario(null)
+          }
+        })
+        .catch((erro) => {
+          log('handleUnauthorized: erro ao verificar sessão', erro)
+        })
+        .finally(() => {
+          setTimeout(() => { handlingUnauthorizedRef.current = false }, 1000)
+        })
     }
     window.addEventListener('mrsupport:unauthorized', handleUnauthorized)
     return () => window.removeEventListener('mrsupport:unauthorized', handleUnauthorized)

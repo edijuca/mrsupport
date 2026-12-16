@@ -2,6 +2,9 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 const TOKEN_KEY = 'mrsupport_token'
 const METODOS_COM_CSRF = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])
 
+/** Guarda contra recursão ao verificar a sessão (/auth/me) a partir de um 401. */
+let verificandoSessao = false
+
 export type Perfil = 'admin' | 'tecnico' | 'visualizador'
 export type StatusComputador = 'online' | 'offline' | 'atencao' | 'critico'
 export type Severidade = 'info' | 'atencao' | 'critico'
@@ -438,10 +441,11 @@ async function request<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promi
   log('response:', resposta.status, caminho)
 
   if (resposta.status === 401 && caminho !== '/auth/login') {
-    log('response: 401 não autorizado, disparando evento')
-    removerToken()
-    if (typeof window !== 'undefined') {
-      // Dispara evento para AuthProvider limpar estado e RotaProtegida redirecionar
+    log('response: 401 não autorizado, verificando sessão')
+    // Não limpa o token aqui: um 401 transitório em uma requisição não pode
+    // derrubar a sessão inteira. O AuthProvider verifica via /auth/me antes
+    // de decidir se é preciso deslogar.
+    if (!verificandoSessao && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('mrsupport:unauthorized'))
     }
   }
@@ -462,6 +466,23 @@ async function request<T>(caminho: string, opcoes: OpcoesRequisicao = {}): Promi
 
   if (resposta.status === 204 || textoBruto === '') return undefined as T
   return corpo as T
+}
+
+/**
+ * Verifica se a sessão ainda é válida chamando /auth/me.
+ * Retorna o usuário se válido, null se o token expirou, ou undefined se
+ * outra verificação já está em andamento (evita recursão e chamadas duplicadas).
+ */
+export async function verificarSessao(): Promise<Usuario | null | undefined> {
+  if (verificandoSessao) return undefined
+  verificandoSessao = true
+  try {
+    return await request<Usuario>('/auth/me')
+  } catch {
+    return null
+  } finally {
+    verificandoSessao = false
+  }
 }
 
 export const api = {
