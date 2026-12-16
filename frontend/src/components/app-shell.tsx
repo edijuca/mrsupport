@@ -63,6 +63,10 @@ export function AppShell() {
     ? 'Detalhe do computador'
     : null
 
+  // Workaround: se estamos em rota com parâmetro (/computadores/:id),
+  // navegação SPA falha no React Router v7 — forçar reload completo
+  const rotaComParametro = localizacao.pathname.match(/^\/computadores\/\d+$/)
+
   async function handleSair() {
     try {
       await sair()
@@ -77,6 +81,13 @@ export function AppShell() {
       : localizacao.pathname.startsWith(item.to)
     const Icone = item.icone
 
+    const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (rotaComParametro) {
+        e.preventDefault()
+        window.location.href = item.to
+      }
+    }
+
     return (
       <Link
         key={item.to}
@@ -90,6 +101,7 @@ export function AppShell() {
             ? 'bg-primary/10 text-primary'
             : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         )}
+        onClick={handleClick}
       >
         <Icone className="h-5 w-5 shrink-0" />
         {!compacta ? <span>{item.titulo}</span> : null}
